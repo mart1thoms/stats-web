@@ -8,7 +8,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>Tableau de bord · Billetterie</title>
 <link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <div class="ciel" aria-hidden="true"></div>
@@ -31,9 +31,9 @@
   <header class="entete">
     <div>
       <h1>Billetterie <span id="edition"></span></h1>
-      <p id="fraicheur" class="fraicheur"></p>
+      <p id="fraicheur" class="fraicheur"></p><p id="etatActu" class="fraicheur" aria-live="polite"></p>
     </div>
-    <button id="deconnexion" class="discret" type="button">Se déconnecter</button>
+    <div class="boutons"><button id="actualiser" class="discret" type="button" hidden>Actualiser</button><button id="deconnexion" class="discret" type="button">Se déconnecter</button></div>
   </header>
 
   <div id="alertes"></div>
@@ -73,6 +73,6 @@
 </main>
 
 <div id="infobulle" class="infobulle" role="status" hidden></div>
-<script type="module" src="app.js?v=1"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>

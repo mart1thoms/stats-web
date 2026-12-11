@@ -18,6 +18,7 @@ const jjmm = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const jourLong = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 let cle = null, env = null, donnees = null, minuteur = null;
+const EXT_ID = 'inilhbjabkhnkbndabbdnjbillidmdla'; // extension de collecte (présente seulement sur le PC qui collecte)
 
 // ---------- Clé ----------
 
@@ -65,9 +66,52 @@ $('deconnexion').addEventListener('click', () => {
   $('tableau').hidden = true; $('porte').hidden = false; $('mdp').focus();
 });
 
+// ---------- Extension de collecte ----------
+
+function extension(msg) {
+  return new Promise((resolve) => {
+    try {
+      if (!globalThis.chrome?.runtime?.sendMessage) return resolve(null);
+      chrome.runtime.sendMessage(EXT_ID, msg, (r) => { void chrome.runtime.lastError; resolve(r || null); });
+    } catch { resolve(null); }
+  });
+}
+
+async function appliquerEnveloppe(e) {
+  if (!e || e.salt !== env.salt) return;
+  donnees = await decryptJson(e, cle);
+  env = e;
+  rendre();
+}
+
+async function actualiser(force) {
+  const b = $('actualiser'), etat = $('etatActu');
+  b.disabled = true; b.textContent = 'Actualisation…';
+  etat.textContent = force ? 'Collecte en cours sur AssoConnect…' : '';
+  try {
+    const r = await extension({ type: 'collect', force });
+    if (!r) { etat.textContent = 'Extension injoignable.'; return; }
+    await appliquerEnveloppe(r.env);
+    if (r.collected) etat.textContent = r.ok ? '' : 'La collecte a échoué : voir le message ci-dessus.';
+    else if (force && r.attente) etat.textContent = `Dernière collecte il y a moins de 2 min : réessaie dans ${r.attente} s.`;
+    else etat.textContent = '';
+  } catch (e) {
+    etat.textContent = `Actualisation impossible : ${e.message}`;
+  } finally { b.disabled = false; b.textContent = 'Actualiser'; }
+}
+
+$('actualiser').addEventListener('click', () => actualiser(true));
+
+async function detecterExtension() {
+  const p = await extension({ type: 'ping' });
+  $('actualiser').hidden = !p?.ok;
+  if (p?.ok) actualiser(false); // collecte si les données ont plus de 30 min
+}
+
 function ouvrir() {
   $('porte').hidden = true; $('tableau').hidden = false;
   rendre();
+  detecterExtension();
   clearInterval(minuteur);
   minuteur = setInterval(rafraichir, RAFRAICHIR_MS);
 }

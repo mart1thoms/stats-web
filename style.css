@@ -103,3 +103,7 @@ th { color: var(--doux); font-weight: 500; }
 @media (forced-colors: active) { svg .barre, .jauge span, .repart-barre span { fill: CanvasText; background: CanvasText; } }
 .tuiles > *, .duo > *, .repartitions > *, .graphe { min-width: 0; }
 .entete { flex-wrap: wrap; }
+.boutons { display: flex; gap: 8px; flex-wrap: wrap; }
+#actualiser { color: var(--or); border-color: var(--or); }
+#actualiser:disabled { opacity: .6; cursor: progress; }
+#etatActu:empty { display: none; }
