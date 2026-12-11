@@ -8,7 +8,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>Tableau de bord · Billetterie</title>
 <link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div class="ciel" aria-hidden="true"></div>
@@ -46,6 +46,18 @@
   </section>
 
   <section class="panneau large">
+    <h2>Provenance</h2>
+    <div id="rSites"></div>
+  </section>
+
+  <section class="tuiles rythme" aria-label="Rythme des ventes">
+    <article class="tuile"><h2>7 derniers jours</h2><p class="valeur" id="k7">—</p><p class="sous" id="k7Sous"></p></article>
+    <article class="tuile"><h2>Moyenne par jour</h2><p class="valeur" id="kMoy">—</p><p class="sous" id="kMoySous"></p></article>
+    <article class="tuile"><h2>Meilleur jour</h2><p class="valeur" id="kRecord">—</p><p class="sous" id="kRecordSous"></p></article>
+    <article class="tuile"><h2>Complet estimé</h2><p class="valeur" id="kComplet">—</p><p class="sous" id="kCompletSous"></p></article>
+  </section>
+
+  <section class="panneau large">
     <h2>Billets vendus, cumul</h2>
     <div class="graphe" id="gCumul"></div>
   </section>
@@ -55,11 +67,20 @@
     <section class="panneau"><h2>Heure de commande</h2><div class="graphe" id="gHeure"></div></section>
   </div>
 
+  <div class="duo">
+    <section class="panneau"><h2>Jour de la semaine</h2><div class="graphe" id="gSemaine"></div></section>
+    <section class="panneau"><h2>Billets par commande</h2><div class="graphe" id="gPanier"></div></section>
+  </div>
+
+  <div class="duo">
+    <section class="panneau"><h2>Formations, par site</h2><div id="rFormSite"></div></section>
+    <section class="panneau"><h2>Formule selon la provenance</h2><div id="tFormuleSite" class="defile"></div></section>
+  </div>
+
   <div class="repartitions">
     <section class="panneau"><h2>Formule</h2><div id="rFormule"></div></section>
     <section class="panneau"><h2>Statut du paiement</h2><div id="rPaiement"></div></section>
     <section class="panneau"><h2>Moyen de paiement</h2><div id="rMoyen"></div></section>
-    <section class="panneau"><h2>Formation</h2><div id="rFormation"></div></section>
     <section class="panneau"><h2>Sexe</h2><div id="rSexe"></div></section>
     <section class="panneau"><h2>Billet scanné</h2><div id="rScanne"></div></section>
   </div>
@@ -73,6 +94,6 @@
 </main>
 
 <div id="infobulle" class="infobulle" role="status" hidden></div>
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>

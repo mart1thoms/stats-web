@@ -107,3 +107,14 @@ th { color: var(--doux); font-weight: 500; }
 #actualiser { color: var(--or); border-color: var(--or); }
 #actualiser:disabled { opacity: .6; cursor: progress; }
 #etatActu:empty { display: none; }
+
+/* Provenance, formations par site, tableau croisé */
+.tuiles.rythme .valeur { font-size: 26px; }
+.repart-detail { grid-column: 1 / -1; color: var(--doux); font-size: 12.5px; margin-top: 2px; }
+.groupe-site { margin: 14px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--or); display: flex; justify-content: space-between; }
+.groupe-site:first-child { margin-top: 0; }
+.defile { overflow-x: auto; }
+.defile table { margin-top: 0; font-size: 13px; }
+.defile th { font-weight: 500; color: var(--doux); vertical-align: bottom; min-width: 70px; }
+.defile td small { color: var(--doux); margin-left: 4px; }
+.defile td.nr, .defile th.nr { color: var(--doux); font-style: italic; }

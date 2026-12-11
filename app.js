@@ -7,6 +7,10 @@ const DATA_URL = 'data/stats.json';
 const CLE = 'cle-tableau';
 const RAFRAICHIR_MS = 5 * 60 * 1000;
 const NR = ['Non renseigné', 'Non déterminée'];
+const trier = (obj) => Object.entries(obj || {}).sort((a, b) => (NR.includes(a[0]) - NR.includes(b[0])) || b[1] - a[1] || a[0].localeCompare(b[0], 'fr'));
+const somme = (obj) => Object.values(obj || {}).reduce((t, n) => t + n, 0);
+const decaler = (iso, n) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const jourDate = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const $ = (id) => document.getElementById(id);
 const SVGNS = 'http://www.w3.org/2000/svg';
 
@@ -152,7 +156,7 @@ function rendre() {
   $('edition').textContent = st.edition || '';
   rendreFraicheur(false);
   rendreAlertes();
-  if (!s) { ['kBillets', 'kJauge', 'kMontant', 'kTx'].forEach((id) => { $(id).textContent = '—'; }); return; }
+  if (!s) { ['kBillets', 'kJauge', 'kMontant', 'kTx', 'k7', 'kMoy', 'kRecord', 'kComplet'].forEach((id) => { $(id).textContent = '—'; }); return; }
 
   const aujourdhui = jourParis(new Date());
   $('kBillets').textContent = nf.format(s.billets);
@@ -180,13 +184,147 @@ function rendre() {
   grapheBarres($('gJour'), jours.map(([d, n]) => ({ x: jjmm(d), n, info: `${jourLong(d)} : <b>${nf.format(n)}</b> billet(s)` })), { pasEtiquettes: Math.ceil(jours.length / 8) });
   grapheBarres($('gHeure'), s.parHeure.map((n, h) => ({ x: `${h}h`, n, info: `${h}h–${h + 1}h : <b>${nf.format(n)}</b> billet(s)` })), { pasEtiquettes: 3 });
 
+  rendreRythme(s, st, aujourdhui);
+  rendreSites($('rSites'), s, aujourdhui);
+  formationsParSite($('rFormSite'), s);
+  tableauCroise($('tFormuleSite'), s.formuleParSite, s.site);
+  const JS = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
+  const parJS = Array(7).fill(0);
+  for (const [d, n] of Object.entries(s.parJour)) parJS[(new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7] += n;
+  grapheBarres($('gSemaine'), parJS.map((n, i) => ({ x: JS[i], n, info: `${JS[i]} : <b>${nf.format(n)}</b> billet(s) au total` })));
+  const tailles = ['1', '2', '3', '4', '5+'];
+  const tc = s.tailleCommande || {};
+  grapheBarres($('gPanier'), tailles.map((k) => ({ x: k, n: tc[k] || 0, info: `<b>${nf.format(tc[k] || 0)}</b> commande(s) de ${k} billet${k === '1' ? '' : 's'}` })));
+
   repartition($('rFormule'), s.formule);
   repartition($('rPaiement'), s.paiement);
   repartition($('rMoyen'), s.moyen);
-  repartition($('rFormation'), s.formation);
   repartition($('rSexe'), s.sexe);
   repartition($('rScanne'), s.scanne);
   tableJours($('tJour'), jours);
+}
+
+// ---------- Rythme et provenance ----------
+
+function sommeJours(parJour, debut, fin) {
+  let n = 0;
+  for (const [d, v] of Object.entries(parJour || {})) if (d >= debut && d <= fin) n += v;
+  return n;
+}
+
+function rendreRythme(s, st, auj) {
+  const d7 = sommeJours(s.parJour, decaler(auj, -6), auj);
+  const p7 = sommeJours(s.parJour, decaler(auj, -13), decaler(auj, -7));
+  $('k7').textContent = nf.format(d7);
+  const ecart = d7 - p7;
+  $('k7Sous').textContent = p7 || d7 ? `${ecart >= 0 ? '+' : '−'}${nf.format(Math.abs(ecart))} par rapport aux 7 jours d’avant (${nf.format(p7)})` : '';
+  const moy = d7 / 7;
+  $('kMoy').textContent = moy.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+  const jours = Object.keys(s.parJour).sort();
+  const depuis = jours.length ? Math.round((new Date(`${auj}T12:00:00Z`) - new Date(`${jours[0]}T12:00:00Z`)) / 86400000) + 1 : 0;
+  $('kMoySous').textContent = depuis ? `sur 7 jours · ${(s.billets / depuis).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} depuis l’ouverture (${nf.format(depuis)} j)` : '';
+  const record = Object.entries(s.parJour).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+  $('kRecord').textContent = record ? nf.format(record[1]) : '—';
+  $('kRecordSous').textContent = record ? `billets le ${jourLong(record[0])}` : '';
+  const reste = st.jauge ? st.jauge - s.billets : null;
+  if (reste == null) { $('kComplet').textContent = '—'; $('kCompletSous').textContent = 'Jauge non définie'; }
+  else if (reste <= 0) { $('kComplet').textContent = 'Complet'; $('kCompletSous').textContent = 'Jauge atteinte'; }
+  else if (moy > 0) {
+    const n = Math.ceil(reste / moy);
+    $('kComplet').textContent = n > 365 ? '> 1 an' : jourDate(decaler(auj, n));
+    $('kCompletSous').textContent = `dans ~${nf.format(n)} j au rythme des 7 derniers jours (estimation)`;
+  } else { $('kComplet').textContent = '—'; $('kCompletSous').textContent = 'Aucune vente ces 7 derniers jours'; }
+}
+
+function rendreSites(conteneur, s, auj) {
+  conteneur.replaceChildren();
+  conteneur.className = 'repart';
+  const entrees = trier(s.site);
+  const total = somme(s.site);
+  if (!total) { const p = document.createElement('p'); p.className = 'vide'; p.textContent = 'Aucune donnée.'; conteneur.append(p); return; }
+  const max = Math.max(...entrees.map(([, n]) => n));
+  for (const [nom, n] of entrees) {
+    const ligne = document.createElement('div'); ligne.className = 'repart-ligne';
+    const a = document.createElement('span'); a.className = `repart-nom${NR.includes(nom) ? ' nr' : ''}`; a.textContent = nom;
+    const b = document.createElement('span'); b.className = 'repart-val'; b.textContent = nf.format(n);
+    const sm = document.createElement('small'); sm.textContent = pct.format(n / total); b.append(sm);
+    const barre = document.createElement('div'); barre.className = 'repart-barre';
+    const sp = document.createElement('span'); sp.style.width = `${(n / max) * 100}%`; barre.append(sp);
+    const det = document.createElement('div'); det.className = 'repart-detail';
+    const morceaux = [];
+    const m = s.montantParSite?.[nom];
+    if (m != null) morceaux.push(`${eur0.format(m / 100)} (${eur.format(m / 100 / n)} / billet)`);
+    morceaux.push(`${nf.format(sommeJours(s.parJourSite?.[nom], decaler(auj, -6), auj))} ces 7 derniers jours`);
+    const sexes = s.sexeParSite?.[nom];
+    if (sexes) {
+      const ts = somme(sexes);
+      morceaux.push(trier(sexes).map(([k, v]) => `${k} ${pct.format(v / ts)}`).join(' · '));
+    }
+    det.textContent = morceaux.join(' — ');
+    ligne.append(a, b, barre, det);
+    conteneur.append(ligne);
+  }
+}
+
+function formationsParSite(conteneur, s) {
+  conteneur.replaceChildren();
+  conteneur.className = 'repart';
+  const groupes = s.formationParSite || {};
+  const sites = trier(s.site);
+  const tout = Object.values(groupes).flatMap((g) => Object.values(g));
+  if (!tout.length) { const p = document.createElement('p'); p.className = 'vide'; p.textContent = 'Aucune donnée.'; conteneur.append(p); return; }
+  const max = Math.max(...tout);
+  // Sites avec sous-formations d'abord ; les libellés sans sous-formation (Extérieur, Non renseigné) vont sous « Autres ».
+  const seul = ([site]) => { const e = Object.keys(groupes[site] || {}); return e.length === 1 && e[0] === site; };
+  const blocs = sites.filter((x) => !seul(x)).map(([site, n]) => [site, n, trier(groupes[site])]);
+  const autres = sites.filter(seul);
+  if (autres.length) blocs.push(['Autres', autres.reduce((t, [, n]) => t + n, 0), autres]);
+  for (const [titre, nBloc, entrees] of blocs) {
+    const h = document.createElement('div'); h.className = 'groupe-site';
+    const a = document.createElement('span'); a.textContent = titre;
+    const b = document.createElement('span'); b.textContent = nf.format(nBloc);
+    h.append(a, b); conteneur.append(h);
+    for (const [nom, n] of entrees) {
+      const ligne = document.createElement('div'); ligne.className = 'repart-ligne';
+      const a = document.createElement('span'); a.className = `repart-nom${NR.includes(nom) ? ' nr' : ''}`; a.textContent = nom;
+      const b = document.createElement('span'); b.className = 'repart-val'; b.textContent = nf.format(n);
+      const sm = document.createElement('small'); sm.textContent = pct.format(n / nBloc); b.append(sm);
+      const barre = document.createElement('div'); barre.className = 'repart-barre';
+      const sp = document.createElement('span'); sp.style.width = `${(n / max) * 100}%`; barre.append(sp);
+      ligne.append(a, b, barre);
+      conteneur.append(ligne);
+    }
+  }
+}
+
+function tableauCroise(conteneur, croise = {}, lignesTot = {}) {
+  conteneur.replaceChildren();
+  const cols = {};
+  for (const g of Object.values(croise)) for (const [k, v] of Object.entries(g)) cols[k] = (cols[k] || 0) + v;
+  const colonnes = trier(cols).map(([k]) => k);
+  const lignes = trier(lignesTot).map(([k]) => k).filter((k) => croise[k]);
+  if (!colonnes.length || !lignes.length) { const p = document.createElement('p'); p.className = 'vide'; p.textContent = 'Aucune donnée.'; conteneur.append(p); return; }
+  const t = document.createElement('table');
+  const th = (txt, cls) => { const e = document.createElement('th'); e.textContent = txt; if (cls) e.className = cls; return e; };
+  const trh = document.createElement('tr');
+  trh.append(th('Provenance'), ...colonnes.map((c) => th(c, NR.includes(c) ? 'nr' : '')));
+  const thead = document.createElement('thead'); thead.append(trh); t.append(thead);
+  const tb = document.createElement('tbody');
+  for (const l of lignes) {
+    const tr = document.createElement('tr');
+    const tot = somme(croise[l]);
+    const td0 = document.createElement('td'); td0.textContent = l; if (NR.includes(l)) td0.className = 'nr'; tr.append(td0);
+    for (const c of colonnes) {
+      const v = croise[l][c] || 0;
+      const td = document.createElement('td');
+      td.textContent = v ? nf.format(v) : '·';
+      if (v) { const sm = document.createElement('small'); sm.textContent = pct.format(v / tot); td.append(sm); }
+      tr.append(td);
+    }
+    tb.append(tr);
+  }
+  t.append(tb);
+  conteneur.append(t);
 }
 
 function rendreFraicheur(echecReseau) {
