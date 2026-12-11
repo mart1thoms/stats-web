@@ -1,5 +1,8 @@
 import { deriveKey, decryptJson, toB64, fromB64 } from './crypto.js';
 
+// Le déchiffrement exige une page sécurisée (https).
+if (location.protocol === 'http:' && location.hostname !== 'localhost') location.replace(location.href.replace(/^http:/, 'https:'));
+
 const DATA_URL = 'data/stats.json';
 const CLE = 'cle-tableau';
 const RAFRAICHIR_MS = 5 * 60 * 1000;
@@ -48,6 +51,7 @@ $('connexion').addEventListener('submit', async (e) => {
   const b = $('entrer'), err = $('erreurConnexion');
   b.disabled = true; err.textContent = ''; b.textContent = 'Vérification…';
   try {
+    if (!globalThis.crypto?.subtle) throw new Error('Ouvrez le tableau de bord en https:// (page non sécurisée).');
     env = await chargerFichier();
     const k = await deriveKey($('mdp').value, env.salt, env.iter, true);
     try { donnees = await decryptJson(env, k); } catch { throw new Error('Mot de passe incorrect.'); }
