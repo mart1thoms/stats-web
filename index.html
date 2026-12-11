@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Tableau de bord · Billetterie</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div class="ciel" aria-hidden="true"></div>
+
+<main id="porte" class="porte">
+  <form id="connexion" class="carte-connexion" autocomplete="on">
+    <svg class="etoile" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 6.9H22l-6 4.5 2.3 7.1L12 16.2 5.7 20.5 8 13.4 2 8.9h7.4z"/></svg>
+    <h1>Billetterie</h1>
+    <p>Accès réservé au bureau.</p>
+    <input type="text" name="username" value="bureau" autocomplete="username" hidden>
+    <label for="mdp" class="sr">Mot de passe</label>
+    <input id="mdp" type="password" autocomplete="current-password" placeholder="Mot de passe" required autofocus>
+    <label class="case"><input type="checkbox" id="retenir"> Rester connecté sur cet appareil</label>
+    <button type="submit" id="entrer">Entrer</button>
+    <p id="erreurConnexion" class="erreur" role="alert"></p>
+  </form>
+</main>
+
+<main id="tableau" class="tableau" hidden>
+  <header class="entete">
+    <div>
+      <h1>Billetterie <span id="edition"></span></h1>
+      <p id="fraicheur" class="fraicheur"></p>
+    </div>
+    <button id="deconnexion" class="discret" type="button">Se déconnecter</button>
+  </header>
+
+  <div id="alertes"></div>
+
+  <section class="tuiles" aria-label="Chiffres clés">
+    <article class="tuile"><h2>Billets vendus</h2><p class="valeur" id="kBillets">—</p><p class="sous" id="kBilletsSous"></p></article>
+    <article class="tuile"><h2>Remplissage</h2><p class="valeur" id="kJauge">—</p><div class="jauge" aria-hidden="true"><span id="kJaugeBarre"></span></div><p class="sous" id="kJaugeSous"></p></article>
+    <article class="tuile"><h2>Montant dû</h2><p class="valeur" id="kMontant">—</p><p class="sous" id="kMontantSous"></p></article>
+    <article class="tuile"><h2>Commandes</h2><p class="valeur" id="kTx">—</p><p class="sous" id="kTxSous"></p></article>
+  </section>
+
+  <section class="panneau large">
+    <h2>Billets vendus, cumul</h2>
+    <div class="graphe" id="gCumul"></div>
+  </section>
+
+  <div class="duo">
+    <section class="panneau"><h2>Ventes par jour</h2><div class="graphe" id="gJour"></div></section>
+    <section class="panneau"><h2>Heure de commande</h2><div class="graphe" id="gHeure"></div></section>
+  </div>
+
+  <div class="repartitions">
+    <section class="panneau"><h2>Formule</h2><div id="rFormule"></div></section>
+    <section class="panneau"><h2>Statut du paiement</h2><div id="rPaiement"></div></section>
+    <section class="panneau"><h2>Moyen de paiement</h2><div id="rMoyen"></div></section>
+    <section class="panneau"><h2>Formation</h2><div id="rFormation"></div></section>
+    <section class="panneau"><h2>Sexe</h2><div id="rSexe"></div></section>
+    <section class="panneau"><h2>Billet scanné</h2><div id="rScanne"></div></section>
+  </div>
+
+  <details class="panneau donnees">
+    <summary>Tableau des ventes par jour</summary>
+    <div id="tJour"></div>
+  </details>
+
+  <footer class="pied">Totaux anonymes issus de l’export AssoConnect (ventes au statut « ok »), chiffrés. Aucune donnée personnelle n’est publiée.</footer>
+</main>
+
+<div id="infobulle" class="infobulle" role="status" hidden></div>
+<script type="module" src="app.js?v=1"></script>
+</body>
+</html>
